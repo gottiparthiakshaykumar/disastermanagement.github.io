@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DisasterAlert India - Natural Disaster Monitoring & Emergency Response</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .map-container { height: 500px; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation Header -->
+    <nav class="bg-red-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-triangle text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold">DisasterAlert India</h1>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="#alerts" class="hover:text-red-200">Alerts</a>
+                    <a href="#map" class="hover:text-red-200">Live Map</a>
+                    <a href="#report" class="hover:text-red-200">Report Incident</a>
+                    <a href="#emergency" class="hover:text-red-200">Emergency Contacts</a>
+                    <a href="#instructions" class="hover:text-red-200">Safety Instructions</a>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobileMenuBtn" class="text-white">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-red-700 px-4 py-2">
+            <a href="#alerts" class="block py-2">Alerts</a>
+            <a href="#map" class="block py-2">Live Map</a>
+            <a href="#report" class="block py-2">Report Incident</a>
+            <a href="#emergency" class="block py-2">Emergency Contacts</a>
+            <a href="#instructions" class="block py-2">Safety Instructions</a>
+        </div>
+    </nav>
+
+    <!-- Emergency Alert Banner -->
+    <div id="emergencyBanner" class="hidden bg-red-600 text-white text-center py-3 alert-banner">
+        <div class="container mx-auto px-4">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span id="alertMessage">EMERGENCY ALERT: Severe weather warning in your area</span>
+            <button id="closeBanner" class="float-right text-white hover:text-red-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Location Status -->
+    <div class="bg-blue-50 border-l-4 border-blue-400 p-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fas fa-map-marker-alt text-blue-400 mr-2"></i>
+                <span class="text-sm">Current Location: </span>
+                <span id="currentLocation" class="font-medium">Detecting...</span>
+            </div>
+            <button id="refreshLocation" class="text-blue-600 hover:text-blue-800">
+                <i class="fas fa-sync-alt"></i> Refresh Location
+            </button>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Current Alerts Section -->
+        <section id="alerts" class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">
+                    <i class="fas fa-bell text-red-500 mr-2"></i>
+                    Current Alerts
+                </h2>
+                <div class="flex space-x-2">
+                    <button id="filterAll" class="px-3 py-1 bg-gray-200 rounded text-sm">All</button>
+                    <button id="filterHigh" class="px-3 py-1 bg-red-500 text-white rounded text-sm">High</button>
+                    <button id="filterMedium" class="px-3 py-1 bg-yellow-500 text-white rounded text-sm">Medium</button>
+                    <button id="filterLow" class="px-3 py-1 bg-green-500 text-white rounded text-sm">Low</button>
+                </div>
+            </div>
+            <div id="alertsList" class="space-y-4">
+                <!-- Alerts will be populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Interactive Map Section -->
+        <section id="map" class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">
+                    <i class="fas fa-map text-blue-500 mr-2"></i>
+                    Live Disaster Map
+                </h2>
+                <div class="flex space-x-2">
+                    <button id="myLocationBtn" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                        <i class="fas fa-crosshairs mr-1"></i> My Location
+                    </button>
+                    <button id="satelliteView" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">
+                        <i class="fas fa-satellite mr-1"></i> Satellite
+                    </button>
+                </div>
+            </div>
+            <div id="mapContainer" class="map-container rounded-lg border"></div>
+            <div class="mt-4 flex flex-wrap gap-4 text-sm">
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-red-500 rounded-full mr-2"></div>
+                    <span>High Risk</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-yellow-500 rounded-full mr-2"></div>
+                    <span>Medium Risk</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-green-500 rounded-full mr-2"></div>
+                    <span>Low Risk</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-blue-500 rounded-full mr-2"></div>
+                    <span>Your Location</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Report Incident Section -->
+        <section id="report" class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-exclamation-circle text-orange-500 mr-2"></i>
+                Report Local Conditions
+            </h2>
+            <form id="reportForm" class="space-y-4">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Disaster Type</label>
+                        <select id="disasterType" class="w-full p-3 border rounded-lg">
+                            <option value="">Select disaster type</option>
+                            <option value="flood">Flood</option>
+                            <option value="earthquake">Earthquake</option>
+                            <option value="cyclone">Cyclone</option>
+                            <option value="drought">Drought</option>
+                            <option value="landslide">Landslide</option>
+                            <option value="wildfire">Wildfire</option>
+                            <option value="tsunami">Tsunami</option>
+                            <option value="heatwave">Heat Wave</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Severity Level</label>
+                        <select id="severityLevel" class="w-full p-3 border rounded-lg">
+                            <option value="">Select severity</option>
+                            <option value="low">Low - Minor impact</option>
+                            <option value="medium">Medium - Moderate impact</option>
+                            <option value="high">High - Severe impact</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Location</label>
+                    <input type="text" id="reportLocation" class="w-full p-3 border rounded-lg" 
+                           placeholder="Enter specific location or use current location">
+                    <button type="button" id="useCurrentLocation" class="mt-2 text-blue-500 text-sm">
+                        <i class="fas fa-map-marker-alt mr-1"></i> Use Current Location
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Description</label>
+                    <textarea id="reportDescription" rows="4" class="w-full p-3 border rounded-lg" 
+                              placeholder="Provide detailed description of the situation..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Contact Information (Optional)</label>
+                    <input type="tel" id="reportContact" class="w-full p-3 border rounded-lg" 
+                           placeholder="Your phone number for verification">
+                </div>
+                <button type="submit" class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600">
+                    <i class="fas fa-paper-plane mr-2"></i>
+                    Submit Report
+                </button>
+            </form>
+        </section>
+
+        <!-- Emergency Contacts Section -->
+        <section id="emergency" class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-phone text-green-500 mr-2"></i>
+                Emergency Contacts - India
+            </h2>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- National Emergency Numbers -->
+                <div class="border rounded-lg p-4 emergency-glow">
+                    <h3 class="font-bold text-lg mb-4 text-red-600">National Emergency</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span>Police Emergency</span>
+                            <a href="tel:100" class="bg-red-500 text-white px-3 py-1 rounded text-sm">100</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Fire Emergency</span>
+                            <a href="tel:101" class="bg-red-500 text-white px-3 py-1 rounded text-sm">101</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Medical Emergency</span>
+                            <a href="tel:108" class="bg-red-500 text-white px-3 py-1 rounded text-sm">108</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Disaster Management</span>
+                            <a href="tel:108" class="bg-red-500 text-white px-3 py-1 rounded text-sm">108</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disaster Specific Numbers -->
+                <div class="border rounded-lg p-4">
+                    <h3 class="font-bold text-lg mb-4 text-blue-600">Disaster Management</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span>NDRF Helpline</span>
+                            <a href="tel:9711077372" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">9711077372</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Earthquake Helpline</span>
+                            <a href="tel:01126701728" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">011-26701728</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Flood Helpline</span>
+                            <a href="tel:1070" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">1070</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Cyclone Helpline</span>
+                            <a href="tel:1077" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">1077</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other Important Numbers -->
+                <div class="border rounded-lg p-4">
+                    <h3 class="font-bold text-lg mb-4 text-green-600">Other Services</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span>Women Helpline</span>
+                            <a href="tel:1091" class="bg-green-500 text-white px-3 py-1 rounded text-sm">1091</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Child Helpline</span>
+                            <a href="tel:1098" class="bg-green-500 text-white px-3 py-1 rounded text-sm">1098</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Tourist Helpline</span>
+                            <a href="tel:1363" class="bg-green-500 text-white px-3 py-1 rounded text-sm">1363</a>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Railway Accident</span>
+                            <a href="tel:1072" class="bg-green-500 text-white px-3 py-1 rounded text-sm">1072</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- State-wise Contacts -->
+            <div class="mt-8">
+                <h3 class="font-bold text-lg mb-4">State Emergency Contacts</h3>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <select id="stateSelector" class="p-3 border rounded-lg">
+                        <option value="">Select your state</option>
+                        <option value="delhi">Delhi</option>
+                        <option value="mumbai">Mumbai</option>
+                        <option value="bengaluru">Bengaluru</option>
+                        <option value="chennai">Chennai</option>
+                        <option value="kolkata">Kolkata</option>
+                        <option value="hyderabad">Hyderabad</option>
+                        <!-- More states will be added -->
+                    </select>
+                    <div id="stateContacts" class="p-3 border rounded-lg bg-gray-50">
+                        Select a state to view local emergency contacts
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Safety Instructions Section -->
+        <section id="instructions" class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-book-open text-purple-500 mr-2"></i>
+                Emergency Safety Instructions
+            </h2>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('earthquake')">
+                    <div class="text-center">
+                        <i class="fas fa-mountain text-4xl text-orange-500 mb-3"></i>
+                        <h3 class="font-bold">Earthquake</h3>
+                        <p class="text-sm text-gray-600">Drop, Cover, Hold On</p>
+                    </div>
+                </div>
+                
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('flood')">
+                    <div class="text-center">
+                        <i class="fas fa-water text-4xl text-blue-500 mb-3"></i>
+                        <h3 class="font-bold">Flood</h3>
+                        <p class="text-sm text-gray-600">Move to higher ground</p>
+                    </div>
+                </div>
+                
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('cyclone')">
+                    <div class="text-center">
+                        <i class="fas fa-wind text-4xl text-gray-500 mb-3"></i>
+                        <h3 class="font-bold">Cyclone</h3>
+                        <p class="text-sm text-gray-600">Stay indoors, secure objects</p>
+                    </div>
+                </div>
+                
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('fire')">
+                    <div class="text-center">
+                        <i class="fas fa-fire text-4xl text-red-500 mb-3"></i>
+                        <h3 class="font-bold">Fire</h3>
+                        <p class="text-sm text-gray-600">Stay low, find exits</p>
+                    </div>
+                </div>
+                
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('landslide')">
+                    <div class="text-center">
+                        <i class="fas fa-mountain text-4xl text-brown-500 mb-3"></i>
+                        <h3 class="font-bold">Landslide</h3>
+                        <p class="text-sm text-gray-600">Evacuate perpendicular to flow</p>
+                    </div>
+                </div>
+                
+                <div class="border rounded-lg p-4 cursor-pointer hover:bg-gray-50" onclick="showInstructions('heatwave')">
+                    <div class="text-center">
+                        <i class="fas fa-thermometer-full text-4xl text-red-400 mb-3"></i>
+                        <h3 class="font-bold">Heat Wave</h3>
+                        <p class="text-sm text-gray-600">Stay hydrated, cool areas</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Instructions Modal -->
+    <div id="instructionsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modalTitle" class="text-2xl font-bold"></h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div id="modalContent" class="space-y-4">
+                    <!-- Instructions content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="font-bold text-lg mb-4">DisasterAlert India</h3>
+                    <p class="text-gray-300">Real-time natural disaster monitoring and emergency response system for India.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg mb-4">Quick Links</h3>
+                    <ul class="space-y-2 text-gray-300">
+                        <li><a href="#alerts" class="hover:text-white">Current Alerts</a></li>
+                        <li><a href="#map" class="hover:text-white">Live Map</a></li>
+                        <li><a href="#emergency" class="hover:text-white">Emergency Contacts</a></li>
+                        <li><a href="#instructions" class="hover:text-white">Safety Instructions</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg mb-4">Important</h3>
+                    <p class="text-gray-300 text-sm">In case of immediate emergency, call:</p>
+                    <div class="mt-2">
+                        <a href="tel:100" class="bg-red-500 text-white px-4 py-2 rounded inline-block mr-2">Police: 100</a>
+                        <a href="tel:108" class="bg-red-500 text-white px-4 py-2 rounded inline-block">Medical: 108</a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-4 text-center text-gray-300">
+                <p>&copy; 2025 DisasterAlert India. Stay Safe, Stay Informed.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="js/main.js"></script>
+</body>
+</html>
